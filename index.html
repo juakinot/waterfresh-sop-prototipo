@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaterFresh Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: pantalla de celular centrada, petróleo y agua, semáforo aparte del acento */
+:root{
+  --bg:#EEF4F5; --card:#FFFFFF; --ink:#12313A; --mute:#5C7680; --line:#D5E3E6;
+  --water:#0E7C9B; --water-soft:#DDF0F5; --ok:#1E8E5A; --ok-soft:#DDF3E8;
+  --warn:#B9770E; --warn-soft:#FBEBCB; --bad:#C0392B; --bad-soft:#F9DDD9;
+  --shadow:0 1px 2px rgba(18,49,58,.08),0 6px 18px rgba(18,49,58,.06);
+  --display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif; --body:'Figtree','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C1D23; --card:#132A32; --ink:#E6F1F3; --mute:#93AEB6; --line:#244650;
+  --water:#4CC0DE; --water-soft:#14414D; --ok:#4FD08F; --ok-soft:#13402D; --warn:#EDB454; --warn-soft:#4A3913; --bad:#F2877B; --bad-soft:#4D1F1A;
+  --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1D23; --card:#132A32; --ink:#E6F1F3; --mute:#93AEB6; --line:#244650;
+  --water:#4CC0DE; --water-soft:#14414D; --ok:#4FD08F; --ok-soft:#13402D; --warn:#EDB454; --warn-soft:#4A3913; --bad:#F2877B; --bad-soft:#4D1F1A;
+  --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4}
+body{padding:16px}
+.app{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header.top{display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand h1{font-family:var(--display);font-size:24px;margin:0;letter-spacing:-.01em}
+.brand h1 span{color:var(--water)}
+.tag{font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--warn-soft);color:var(--warn);white-space:nowrap}
+.date{font-size:13px;color:var(--mute)}
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);padding:4px;border-radius:14px;box-shadow:var(--shadow)}
+.roles button{border:0;background:transparent;color:var(--mute);font:600 14px var(--body);padding:10px 4px;border-radius:10px;cursor:pointer}
+.roles button[aria-selected="true"]{background:var(--water);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-family:var(--display);font-size:19px;margin:0}
+.card h3{font-size:14px;margin:0;color:var(--mute);font-weight:600}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:13px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select,textarea{font:500 16px var(--body);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+textarea{min-height:76px;resize:vertical}
+.btn{font:700 16px var(--body);border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:var(--water);color:#fff;width:100%}
+.btn.ghost{background:var(--water-soft);color:var(--water)}
+.btn.small{width:auto;padding:8px 12px;font-size:14px}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--bg);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.tile b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--mute)}
+.list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;background:var(--bg);border-radius:12px}
+.item small{color:var(--mute);display:block;font-size:12px}
+.item b{font-variant-numeric:tabular-nums}
+.proposal{border:2px dashed var(--water);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--water-soft)}
+.proposal p{margin:0;font-size:14px}
+.review{outline:2px solid var(--warn);outline-offset:1px}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.mid{background:var(--water-soft);color:var(--water)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px;display:flex;flex-direction:column;gap:4px;border-left:5px solid var(--line)}
+.kpi.ok{border-left-color:var(--ok)}.kpi.warn{border-left-color:var(--warn)}.kpi.bad{border-left-color:var(--bad)}.kpi.mid{border-left-color:var(--water)}
+.kpi h3{font-size:12px;line-height:1.25;min-height:30px}
+.kpi b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.kpi small{font-size:12px;color:var(--mute)}
+.alert{display:flex;gap:10px;padding:12px;border-radius:12px;border-left:5px solid var(--line);background:var(--bg)}
+.alert.bad{border-left-color:var(--bad);background:var(--bad-soft)}.alert.warn{border-left-color:var(--warn);background:var(--warn-soft)}.alert.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+.alert b{display:block;font-size:15px}.alert span{font-size:13px;color:var(--ink)}
+.bar{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;font-size:13px}
+.bar i{display:block;height:10px;border-radius:6px;background:var(--water)}
+.bar div{background:var(--water-soft);border-radius:6px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.meter{position:relative;height:16px;border-radius:8px;background:var(--water-soft)}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--ok)}
+.meter u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);text-decoration:none}
+.toast{position:sticky;bottom:12px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:var(--shadow)}
+.note{font-size:12px;color:var(--mute);margin:0}
+.ai{display:inline-block;font-size:11px;font-weight:700;color:var(--water);background:var(--water-soft);padding:2px 7px;border-radius:6px;margin-right:6px}
+@media (prefers-reduced-motion: no-preference){.btn,.roles button{transition:background .15s}}
+</style>
+<style>
+.who{font-size:13px;color:var(--mute);margin:0;font-weight:600}
+.step{display:flex;flex-direction:column;gap:8px}
+.step>span{font-size:14px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 16px var(--body);min-height:48px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--water);background:var(--water);color:#fff}
+.num{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center}
+.num button{min-height:56px;border-radius:12px;border:0;background:var(--water-soft);color:var(--water);font:700 28px var(--body);cursor:pointer}
+.num input{text-align:center;font:700 28px var(--display);min-height:56px;padding:0}
+.btn.xl{min-height:56px;font-size:18px}
+.link{background:none;border:0;color:var(--water);font:600 14px var(--body);text-decoration:underline;cursor:pointer;padding:6px 0;text-align:left}
+.hero{display:flex;flex-direction:column;gap:2px}
+.hero b{font:700 44px var(--display);line-height:1;font-variant-numeric:tabular-nums}
+.hero span{font-size:15px;color:var(--mute)}
+.hero.ok b{color:var(--ok)}.hero.warn b{color:var(--warn)}.hero.bad b{color:var(--bad)}
+.subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);padding:4px;border-radius:12px;box-shadow:var(--shadow)}
+.subtabs button{border:0;background:transparent;color:var(--mute);font:600 14px var(--body);padding:10px 4px;border-radius:9px;cursor:pointer}
+.subtabs button[aria-selected="true"]{background:var(--water-soft);color:var(--water)}
+.group{font:700 13px var(--body);color:var(--mute);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}
+.kpi .do{font-size:12px;color:var(--ink);background:var(--bg);padding:6px 8px;border-radius:8px}
+.spark{display:flex;align-items:flex-end;gap:6px;height:64px}
+.spark div{flex:1;background:var(--water);border-radius:4px 4px 0 0;position:relative;min-height:4px}
+.spark div.hoy{background:var(--ok)}
+.spark small{display:block;text-align:center;font-size:11px;color:var(--mute);margin-top:4px}
+.toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:448px;margin:0 auto;z-index:5}
+.done{display:flex;gap:10px;align-items:center;padding:12px;background:var(--ok-soft);border-radius:12px;color:var(--ink);font-weight:600}
+</style>
+<style>
+.chk{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px}
+.chk.bad{background:var(--bad-soft)}.chk.warn{background:var(--warn-soft)}
+.truck{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--bg);border-radius:12px}
+.truck .meter{height:12px}
+.buy{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:var(--warn-soft);border-left:5px solid var(--warn)}
+.buy.bad{background:var(--bad-soft);border-left-color:var(--bad)}
+.buy b{font-size:16px}.buy span{font-size:13px}
+.inv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px;border-radius:12px;background:var(--bg);border-left:5px solid var(--ok);cursor:pointer;text-align:left;font:inherit;color:inherit;border-top:0;border-right:0;border-bottom:0;width:100%}
+.inv.warn{border-left-color:var(--warn)}.inv.bad{border-left-color:var(--bad)}
+.inv b{font-size:15px}.inv strong{font:700 20px var(--display);text-align:right}
+.inv small{color:var(--mute);font-size:12px}
+table.t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+table.t th{text-align:left;color:var(--mute);font-weight:600;padding:6px 4px;border-bottom:1.5px solid var(--line)}
+table.t td{padding:6px 4px;border-bottom:1px solid var(--line)}
+table.t td.n,table.t th.n{text-align:right}
+.scroll{overflow-x:auto}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.formula{font-size:13px;background:var(--bg);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.formula code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--water)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;font-weight:600}
+.flow span{background:var(--water-soft);color:var(--water);padding:4px 8px;border-radius:8px}
+.flow i{font-style:normal;color:var(--mute)}
+.subtabs.four{grid-template-columns:repeat(4,1fr)}
+</style>
+</head>
+<style>.subtabs.five{grid-template-columns:repeat(5,1fr)}.subtabs.five button{font-size:12px;padding:10px 2px}
+.cad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cad div{background:var(--bg);border-radius:10px;padding:8px;font-size:12px}.cad b{display:block;font-size:13px}
+.stepS{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:start;padding:10px;background:var(--bg);border-radius:12px}
+.stepS em{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--water);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.stepS p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;color:var(--water);font-size:14px}</style>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><h1>Water<span>Fresh</span> S&amp;OP</h1><span class="tag">Prototipo · datos de ejemplo</span></div>
+    <div class="date">Lunes 30 de noviembre de 2026 · registro común de pedidos, producción, stock, despachos y retornos</div>
+    <p class="who">Ver la plataforma como:</p>
+    <div class="roles" role="tablist" aria-label="Ver como">
+      <button role="tab" data-role="ventas" aria-selected="true">Ventas</button>
+      <button role="tab" data-role="planta" aria-selected="false">Planta</button>
+      <button role="tab" data-role="almacen" aria-selected="false">Almacén</button>
+      <button role="tab" data-role="gerencia" aria-selected="false">Gerencia</button>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="toastBox"></div>
+<script>
+(function(){
+'use strict';
+var F0=new Intl.NumberFormat('es-PE',{maximumFractionDigits:0}),F1=new Intl.NumberFormat('es-PE',{maximumFractionDigits:1,minimumFractionDigits:1});
+function nf(x){return F0.format(x)}function n1(x){return F1.format(x)}function pf(x){return F1.format(x*100)+' %'}function sol(x){return 'S/ '+F0.format(x)}
+function el(id){return document.getElementById(id)}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function sum(a,f){return a.reduce(function(s,x){return s+f(x)},0)}
+
+/* ===== Datos maestros (ejemplo) ===== */
+var FMT={R20:{n:'Recarga 20 L',p:{pub:7,dist:5},eq:1},N20:{n:'Bidón nuevo 20 L',p:{pub:30,dist:30},eq:1},B10:{n:'Botella 10 L',p:{pub:3,dist:2.8},eq:0.5}};
+var CLI=[
+ {id:'C001',n:'Distribuidor C001',t:'dist',z:'Z7',kw:['c001','pucusana'],poder:900,ult:0},
+ {id:'C002',n:'Distribuidor C002',t:'dist',z:'Z1',kw:['c002'],poder:600,ult:1},
+ {id:'C003',n:'Distribuidor C003',t:'dist',z:'Z5',kw:['c003','chilca'],poder:400,ult:7},
+ {id:'OFI',n:'Oficina Lurín',t:'pub',z:'Z2',kw:['oficina','lurín','lurin'],poder:120,ult:2},
+ {id:'HOG',n:'Hogares Pachacámac',t:'pub',z:'Z3',kw:['hogar','casa','pachacámac','pachacamac'],poder:300,ult:1},
+ {id:'COL',n:'Colegio',t:'pub',z:'Z4',kw:['colegio','escuela'],poder:150,ult:3},
+ {id:'RES',n:'Restaurante',t:'pub',z:'Z6',kw:['restaurante','restaurant','cevicher'],poder:130,ult:2}];
+var DIA={hoy:'Hoy',man:'Mañana',mie:'Miércoles'};
+var CAMIONES=[{n:'Camión grande',cap:200},{n:'Camión pequeño 1',cap:120},{n:'Camión pequeño 2',cap:120}];
+var CAP_LLENADO=500, SS20=85, SS10=15, CLORO=0.004;
+function P(n,c,f,q,d,canal,est){return {n:n,c:c,f:f,q:q,d:d,canal:canal,est:est,quien:'Ventas'}}
+var S={role:'ventas',gtab:'hoy',esc:'base',aprobado:false,seq:441,
+ ped:[P('P-0412','C001','R20',120,'hoy','WhatsApp','En reparto'),P('P-0413','C002','R20',80,'hoy','Correo','En reparto'),P('P-0414','C003','R20',60,'hoy','Teléfono','En reparto'),
+  P('P-0415','OFI','R20',35,'hoy','Correo','En reparto'),P('P-0416','HOG','R20',20,'hoy','WhatsApp','En reparto'),P('P-0417','COL','R20',30,'hoy','Correo','En reparto'),
+  P('P-0418','RES','R20',32,'hoy','WhatsApp','En reparto'),P('P-0419','OFI','N20',2,'hoy','Correo','En reparto'),P('P-0420','HOG','B10',40,'hoy','WhatsApp','En reparto'),P('P-0421','RES','B10',20,'hoy','WhatsApp','En reparto'),
+  P('P-0430','C001','R20',140,'man','WhatsApp','Programado'),P('P-0431','C002','R20',90,'man','Correo','Programado'),P('P-0432','OFI','R20',40,'man','Correo','Programado'),
+  P('P-0433','RES','R20',30,'man','WhatsApp','Programado'),P('P-0434','HOG','R20',60,'man','WhatsApp','Programado'),P('P-0435','COL','N20',5,'man','Teléfono','Programado'),P('P-0436','RES','B10',25,'man','WhatsApp','Programado')],
+ fv:{c:null,f:'R20',q:50,d:'man',canal:'WhatsApp',msg:''},
+ inv:{
+  LL20:{n:'Bidones 20 L llenos',u:'bidones',s:470,k:'circ'},
+  LL10:{n:'Botellas 10 L llenas',u:'botellas',s:70,k:'circ'},
+  VAC:{n:'Bidones vacíos en planta',u:'bidones',s:60,k:'circ'},
+  CLI:{n:'Bidones en clientes',u:'bidones',s:2600,k:'circ'},
+  NUE:{n:'Bidones nuevos (envase)',u:'unid.',s:320,d:40,sd:15,LT:7,c:12,prov:'P1',k:'compra'},
+  BOT:{n:'Botellas 10 L vacías',u:'unid.',s:900,d:65,sd:20,LT:5,c:0.9,prov:'P2',k:'compra'},
+  TAP:{n:'Tapas',u:'unid.',s:1500,d:450,sd:50,LT:3,c:0.15,prov:'P2',k:'compra'},
+  PRE:{n:'Precintos y etiquetas',u:'unid.',s:900,d:450,sd:50,LT:3,c:0.05,prov:'P2',k:'compra'},
+  CLO:{n:'Dióxido de cloro',u:'L',s:18,d:1.5,sd:0.3,LT:5,c:30,prov:'Otro',k:'compra'}},
+ mov:[], oc:[], open:null, cierre:null, cv:null, otra:false,
+ hist:{sal:2260,ret:2214,baj:20,otif:[96,92,94,90,95,93],diasOk:6,dias:7,regMes:0.86},
+ ventasMes:38000, comprasMes:35900, caja:12450,
+ cobrar:[{n:'F001-0229',c:'Distribuidor C002',m:2950,v:'venció el 27/11',venc:true,ok:false},{n:'F001-0231',c:'Distribuidor C001',m:5900,v:'vence hoy',venc:false,ok:false},{n:'F001-0233',c:'Oficina Lurín',m:826,v:'vence el 7/12',venc:false,ok:false}],
+ pagar:[{n:'P1 F-8812',m:11800,v:'vence el 3/12',ok:false},{n:'P2 F-2207',m:4130,v:'vence el 5/12',ok:false},{n:'Grifo combustible',m:620,v:'vence el 1/12',ok:false}]
+};
+Object.keys(S.inv).forEach(function(k){S.mov.push({d:'30/11',it:k,t:'Saldo inicial',e:S.inv[k].s,sl:0,saldo:S.inv[k].s,q:'Sistema'})});
+function cli(id){return CLI.filter(function(c){return c.id===id})[0]}
+function ped(d,f){return S.ped.filter(function(p){return p.d===d&&(!f||f.indexOf(p.f)>-1)})}
+function q(d,f){return sum(ped(d,f),function(p){return p.q})}
+function precio(p){return FMT[p.f].p[cli(p.c).t]}
+function mov(it,t,e,s,quien){var I=S.inv[it];I.s=Math.max(0,I.s+e-s);S.mov.push({d:'30/11',it:it,t:t,e:e,sl:s,saldo:I.s,q:quien})}
+function toast(m){var b=el('toastBox');b.innerHTML='<div class="toast" role="status">'+esc(m)+'</div>';clearTimeout(toast.t);toast.t=setTimeout(function(){b.innerHTML=''},4500)}
+
+/* ===== Ingeniería que hace el sistema ===== */
+function ss(I){return 1.65*I.sd*Math.sqrt(I.LT)}
+function rop(I){return I.d*I.LT+ss(I)}
+function eoq(I){var D=I.d*300,raw=Math.sqrt(2*D*50/(0.25*I.c));return Math.round(Math.min(raw,30*I.d)/10)*10}
+function enCamino(k){return sum(S.oc.filter(function(o){return o.it===k}),function(o){return o.q})}
+function estInv(k){var I=S.inv[k],pos=I.s+enCamino(k);return I.s<=ss(I)?'bad':(pos<=rop(I)?'warn':'ok')}
+function pendHoy20(){return S.cierre?0:q('hoy',['R20','N20'])}
+function pendHoy10(){return S.cierre?0:q('hoy',['B10'])}
+function plan(){
+  var l20=Math.max(0,q('man',['R20','N20'])+SS20-(S.inv.LL20.s-pendHoy20()));
+  var l10=Math.max(0,q('man',['B10'])+SS10-(S.inv.LL10.s-pendHoy10()));
+  return {l20:l20,l10:l10};
+}
+function camiones(d){
+  var ps=ped(d).filter(function(p){return p.canal!=='Retiro'}).map(function(p){return {p:p,eq:p.q*FMT[p.f].eq,z:cli(p.c).z}}).sort(function(a,b){return a.z<b.z?-1:a.z>b.z?1:b.eq-a.eq});
+  var T=CAMIONES.map(function(c){return {n:c.n,cap:c.cap,carga:0,zonas:{}}}),fuera=0;
+  ps.forEach(function(x){var r=x.eq;T.forEach(function(t){if(r<=0)return;var lib=t.cap-t.carga;if(lib<=0)return;var u=Math.min(lib,r);t.carga+=u;t.zonas[x.z]=1;r-=u});fuera+=r});
+  return {T:T,fuera:fuera,total:sum(ps,function(x){return x.eq})};
+}
+function checks(){
+  var pl=plan(),I=S.inv,vac=I.VAC.s+q('hoy',['R20'])*0.98,c=[];
+  c.push(['Capacidad de llenado',nf(pl.l20+pl.l10*0.5)+' de '+nf(CAP_LLENADO),pl.l20+pl.l10*0.5<=CAP_LLENADO?'ok':'bad']);
+  c.push(['Envases 20 L (vacíos + nuevos)',nf(vac+I.NUE.s)+' para '+nf(pl.l20),vac+I.NUE.s>=pl.l20?'ok':'bad']);
+  c.push(['Botellas 10 L',nf(I.BOT.s)+' para '+nf(pl.l10),I.BOT.s>=pl.l10?'ok':'bad']);
+  c.push(['Tapas',nf(I.TAP.s)+' para '+nf(pl.l20+pl.l10),I.TAP.s>=pl.l20+pl.l10?(estInv('TAP')==='ok'?'ok':'warn'):'bad']);
+  c.push(['Precintos y etiquetas',nf(I.PRE.s)+' para '+nf(pl.l20+pl.l10),I.PRE.s>=pl.l20+pl.l10?(estInv('PRE')==='ok'?'ok':'warn'):'bad']);
+  c.push(['Dióxido de cloro',n1(I.CLO.s)+' L para '+n1((pl.l20+pl.l10)*CLORO)+' L',I.CLO.s>=(pl.l20+pl.l10)*CLORO?'ok':'bad']);
+  return c;
+}
+function K(){
+  var k={},c=S.cierre;
+  k.sal=S.hist.sal+(c?c.desp:0);k.ret=(S.hist.ret+(c?c.ret:0))/k.sal;k.merma=(S.hist.baj+(c?c.baj:0))/k.sal;
+  var o=S.hist.otif.slice();if(c)o.push(100);k.serie=o;k.otif=sum(o,function(x){return x})/o.length/100;
+  k.reg=(S.hist.diasOk+(c?1:0))/S.hist.dias;
+  k.cm=S.comprasMes/S.ventasMes;k.margen=S.ventasMes-S.comprasMes;
+  var vv=S.cobrar.filter(function(f){return f.venc&&!f.ok});k.venc=vv.length;k.mVenc=sum(vv,function(f){return f.m});
+  k.porCobrar=sum(S.cobrar.filter(function(f){return !f.ok}),function(f){return f.m});
+  k.porPagar=sum(S.pagar.filter(function(f){return !f.ok}),function(f){return f.m});
+  k.proy=S.caja+k.porCobrar-k.porPagar;
+  k.comprar=Object.keys(S.inv).filter(function(x){return S.inv[x].k==='compra'&&estInv(x)!=='ok'});
+  var cm=camiones('man');k.cam=cm;
+  return k;
+}
+function alertas(k){
+  var A=[];
+  k.comprar.forEach(function(x){var I=S.inv[x];A.push([estInv(x),'Comprar '+I.n.toLowerCase(),'Quedan '+nf(I.s)+' '+I.u+' ('+n1(I.s/I.d)+' días). Pedir '+nf(eoq(I))+' a '+I.prov+': tarda '+I.LT+' días.'])});
+  if(k.venc)A.push(['bad',k.venc+' factura vencida: '+sol(k.mVenc),'Llamar hoy al cliente para cobrar.']);
+  if(k.cam.fuera>0)A.push(['bad','Mañana no entra todo en los camiones','Sobran '+nf(k.cam.fuera)+' bidones: dar una segunda vuelta o mover pedidos al miércoles.']);
+  checks().forEach(function(c){if(c[2]==='bad')A.push(['bad','No alcanza: '+c[0].toLowerCase(),c[1]+'. Ajustar el plan de hoy.'])});
+  if(k.ret<0.98)A.push([k.ret<0.95?'bad':'warn','Retorno de bidones '+pf(k.ret)+' (meta 98 %)','Cada bidón que no vuelve obliga a comprar uno nuevo de S/ 12.']);
+  CLI.forEach(function(c){if(c.t==='dist'&&c.ult>=5)A.push(['warn',c.n+' no pide hace '+c.ult+' días','Tiene '+nf(c.poder)+' bidones nuestros. Llamar hoy.'])});
+  if(!S.cierre)A.push(['warn','Planta aún no cierra el día','Sin cierre no se actualizan stock, retorno ni merma.']);
+  if(!A.length)A.push(['ok','Todo en orden','No hay alertas.']);
+  var o={bad:0,warn:1,ok:2};return A.sort(function(a,b){return o[a[0]]-o[b[0]]});
+}
+
+/* ===== Lectura del mensaje (simulada: en la versión real la hace un modelo de IA) ===== */
+function leer(t){
+  var low=t.toLowerCase(),r={c:null,f:null,q:null,d:null};
+  CLI.forEach(function(c){c.kw.forEach(function(w){if(!r.c&&low.indexOf(w)>-1)r.c=c.id})});
+  var m=low.match(/(\d+)\s*(bidon|bidón|botell|recarg|unid)?/);if(m)r.q=parseInt(m[1],10);
+  if(/10\s*l|botell/.test(low))r.f='B10';else if(/nuevo/.test(low))r.f='N20';else if(/bid[oó]n|recarg|20\s*l/.test(low))r.f='R20';
+  if(/hoy/.test(low))r.d='hoy';else if(/ma[ñn]ana/.test(low))r.d='man';else if(/mi[eé]rcoles/.test(low))r.d='mie';
+  return r;
+}
+var EJ={WhatsApp:'Hola, buenos días 🙏 de Pucusana. Para mañana nos mandan 120 bidones de recarga por favor',Correo:'Asunto: Pedido semanal C002\nEstimados, solicitamos 60 botellas de 10 L para el miércoles. Saludos.'};
+
+/* ===== Piezas ===== */
+function stepper(id,lab,val,step){return '<div class="step"><span id="l-'+id+'">'+lab+'</span><div class="num"><button type="button" data-st="'+id+'" data-d="-'+step+'" aria-label="Menos">−</button><input id="'+id+'" type="number" inputmode="numeric" min="0" value="'+val+'" aria-labelledby="l-'+id+'"><button type="button" data-st="'+id+'" data-d="'+step+'" aria-label="Más">+</button></div></div>'}
+function chips(attr,obj,sel){return '<div class="chips">'+Object.keys(obj).map(function(k){return '<button type="button" class="chip" '+attr+'="'+k+'" aria-pressed="'+(sel===k)+'">'+obj[k]+'</button>'}).join('')+'</div>'}
+function pill(e,t){return '<span class="pill '+e+'">'+t+'</span>'}
+function estPill(e){return pill(e==='Entregado'?'ok':e==='En reparto'?'mid':'warn',e)}
+function pedRow(p){return '<li class="item"><div><b>'+esc(cli(p.c).n)+'</b><small>'+FMT[p.f].n+' · '+p.canal+' · '+cli(p.c).z+'</small></div><div style="text-align:right"><b>'+nf(p.q)+'</b><br>'+estPill(p.est)+'</div></li>'}
+function trucks(d){var c=camiones(d);return c.T.map(function(t){var u=t.carga/t.cap;return '<div class="truck"><div class="row"><b>'+t.n+'</b><span class="note">'+Object.keys(t.zonas).join(', ')+'</span></div><div class="meter"><i style="width:'+Math.min(100,u*100)+'%;background:'+(u>0.98?'var(--warn)':'var(--ok)')+'"></i></div><span class="note">'+nf(t.carga)+' de '+t.cap+' bidones ('+pf(u)+')</span></div>'}).join('')+(c.fuera>0?'<div class="alert bad"><div><b>Sobran '+nf(c.fuera)+' bidones</b><span>No entran en los 3 camiones.</span></div></div>':'')}
+
+/* ===== VENTAS: registrar y coordinar ===== */
+function vVentas(){
+  var f=S.fv,pl=plan(),h='';
+  h+='<section class="card"><h2>Llegó un pedido</h2>'+
+  '<div class="step"><span>¿Por dónde llegó?</span>'+chips('data-canal',{WhatsApp:'WhatsApp',Correo:'Correo','Teléfono':'Teléfono',Retiro:'Retiro en planta'},f.canal)+'</div>'+
+  '<label for="msg">Pega el mensaje del cliente (opcional)<textarea id="msg" placeholder="Pega aquí el WhatsApp o el correo">'+esc(f.msg)+'</textarea></label>'+
+  '<div class="grid2"><button class="btn ghost small" id="ejW">Ejemplo de WhatsApp</button><button class="btn ghost small" id="ejC">Ejemplo de correo</button></div>'+
+  '<button class="btn ghost" id="btnLeer">Leer mensaje y llenar</button><p class="note"><span class="ai">IA</span>Simulada en el prototipo. Revisa siempre lo que se llenó.</p>'+
+  '<div class="step"><span>Cliente</span><div class="chips">'+CLI.map(function(c){return '<button type="button" class="chip" data-cli="'+c.id+'" aria-pressed="'+(f.c===c.id)+'">'+c.n+'</button>'}).join('')+'</div></div>'+
+  '<div class="step"><span>Producto</span>'+chips('data-fmt',{R20:'Recarga 20 L',N20:'Bidón nuevo',B10:'Botella 10 L'},f.f)+'</div>'+
+  stepper('fq','Cantidad',f.q,10)+
+  '<div class="step"><span>Entrega</span>'+chips('data-dia',DIA,f.d)+'</div>'+
+  (f.c?'<p class="note">Precio de lista: S/ '+n1(FMT[f.f].p[cli(f.c).t])+' ('+(cli(f.c).t==='dist'?'distribuidor':'público')+') · total '+sol(f.q*FMT[f.f].p[cli(f.c).t])+' · zona '+cli(f.c).z+'</p>':'')+
+  '<button class="btn xl" id="btnPed">Guardar y avisar a planta</button></section>';
+  h+='<section class="card"><h2>Coordinación de mañana</h2><p class="hint">El sistema arma el plan y la carga de camiones con lo registrado.</p>'+
+  '<div class="big"><div class="tile"><b>'+nf(q('man',['R20','N20']))+'</b><span>Bidones 20 L pedidos</span></div><div class="tile"><b>'+nf(pl.l20)+'</b><span>Planta llena hoy (20 L)</span></div><div class="tile"><b>'+nf(pl.l10)+'</b><span>Planta llena hoy (10 L)</span></div></div>'+trucks('man')+
+  '<p class="note">Reparto de lunes a viernes. La ruta óptima por zona queda para la fase 2.</p></section>';
+  var llamar=CLI.filter(function(c){return c.t==='dist'&&c.ult>=5});
+  if(llamar.length)h+='<section class="card"><h2>Clientes por llamar</h2>'+llamar.map(function(c){return '<div class="alert warn"><div><b>'+c.n+' no pide hace '+c.ult+' días</b><span>Tiene '+nf(c.poder)+' bidones nuestros. Pedido promedio ~60 bidones.</span></div></div>'}).join('')+'</section>';
+  ['hoy','man','mie'].forEach(function(d){var L=ped(d);if(L.length)h+='<section class="card"><div class="row"><h2>Pedidos de '+DIA[d].toLowerCase()+'</h2>'+pill('mid',nf(q(d,['R20','N20']))+' bidones')+'</div><ul class="list">'+L.map(pedRow).join('')+'</ul></section>'});
+  return h;
+}
+
+/* ===== PLANTA: control de 10 minutos y cierre ===== */
+function vPlanta(){
+  var pl=plan(),c=S.cierre,h='';
+  h+='<section class="card"><p class="who">Control del turno (10 min)</p><div class="big" style="grid-template-columns:1fr 1fr"><div class="tile"><b style="font-size:40px">'+nf(pl.l20)+'</b><span>Bidones 20 L por llenar</span></div><div class="tile"><b style="font-size:40px">'+nf(pl.l10)+'</b><span>Botellas 10 L por llenar</span></div></div>'+
+  '<p class="note">Es lo pedido para mañana más el stock de seguridad, menos lo que ya está lleno.</p>'+
+  checks().map(function(x){return '<div class="chk '+(x[2]==='ok'?'':x[2])+'"><span>'+(x[2]==='ok'?'✔ ':'⚠ ')+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('')+'</section>';
+  h+='<section class="card"><h2>Sale hoy</h2><p class="hint">'+nf(q('hoy',['R20','N20']))+' bidones 20 L y '+nf(q('hoy',['B10']))+' botellas 10 L.</p>'+trucks('hoy')+'</section>';
+  if(!c){
+    var v=S.cv||{l20:pl.l20,l10:pl.l10,ret:Math.round(q('hoy',['R20'])),baj:0};
+    h+='<section class="card"><h2>Cerrar el día</h2><p class="hint">Ya viene lleno con el plan. Cambia solo lo que fue distinto.</p>'+
+    stepper('k1','Bidones 20 L llenados',v.l20,10)+stepper('k2','Botellas 10 L llenadas',v.l10,5)+stepper('k3','Bidones vacíos que volvieron',v.ret,5)+stepper('k4','Bidones rotos o perdidos',v.baj,1)+
+    '<button class="btn xl" id="btnCierre">Guardar cierre</button></section>';
+  }else{
+    h+='<section class="card"><div class="done">✔ Cierre guardado. Stock, retorno y kárdex actualizados.</div><div class="big"><div class="tile"><b>'+nf(c.l20)+'</b><span>20 L llenados</span></div><div class="tile"><b>'+nf(c.ret)+'</b><span>Volvieron</span></div><div class="tile"><b>'+nf(c.baj)+'</b><span>Rotos</span></div></div>'+(c.nue?'<p class="note">Faltaron vacíos: se usaron '+nf(c.nue)+' bidones nuevos.</p>':'')+'</section>';
+  }
+  h+='<section class="card"><h2>Stock en planta</h2><div class="big"><div class="tile"><b>'+nf(S.inv.LL20.s)+'</b><span>Llenos 20 L</span></div><div class="tile"><b>'+nf(S.inv.LL10.s)+'</b><span>Llenas 10 L</span></div><div class="tile"><b>'+nf(S.inv.VAC.s)+'</b><span>Vacíos 20 L</span></div></div></section>';
+  return h;
+}
+
+/* ===== ALMACÉN: kárdex y compras ===== */
+function vAlmacen(){
+  var k=K(),I=S.inv,h='';
+  if(k.comprar.length)h+='<section class="card"><h2>Comprar ahora</h2>'+k.comprar.map(function(x){var it=I[x];return '<div class="buy '+estInv(x)+'"><b>'+it.n+': pedir '+nf(eoq(it))+' '+it.u+' a '+it.prov+'</b><span>Hay '+nf(it.s)+' (alcanza '+n1(it.s/it.d)+' días). Tarda '+it.LT+' días en llegar. Punto de pedido: '+nf(rop(it))+'.</span><button class="btn small" data-oc="'+x+'">Hacer el pedido</button></div>'}).join('')+'</section>';
+  if(S.oc.length)h+='<section class="card"><h2>En camino</h2><ul class="list">'+S.oc.map(function(o,i){return '<li class="item"><div><b>'+I[o.it].n+'</b><small>'+nf(o.q)+' '+I[o.it].u+' · '+o.prov+' · llega en '+I[o.it].LT+' días</small></div><button class="btn small" data-lleg="'+i+'">Llegó</button></li>'}).join('')+'</ul></section>';
+  h+='<section class="card"><h2>Bidones en circulación</h2><div class="big"><div class="tile"><b>'+nf(I.LL20.s+I.VAC.s)+'</b><span>En planta</span></div><div class="tile"><b>'+nf(I.CLI.s)+'</b><span>En clientes</span></div><div class="tile"><b>'+nf(I.LL20.s+I.VAC.s+I.CLI.s)+'</b><span>Total</span></div></div></section>';
+  h+='<section class="card"><h2>Stock e insumos</h2><p class="hint">Toca uno para ver su kárdex.</p>'+Object.keys(I).map(function(x){var it=I[x],e=it.k==='compra'?estInv(x):'ok';
+   var r='<button class="inv '+e+'" data-open="'+x+'"><b>'+it.n+'</b><strong>'+(it.u==='L'?n1(it.s):nf(it.s))+'</strong><small>'+(it.k==='compra'?'Alcanza '+n1(it.s/it.d)+' días · pedir al bajar de '+nf(rop(it)):'Se mueve con pedidos y cierres')+'</small><small>'+it.u+'</small></button>';
+   if(S.open===x){var M=S.mov.filter(function(m){return m.it===x}).slice(-8);r+='<div class="scroll"><table class="t"><thead><tr><th>Fecha</th><th>Movimiento</th><th class="n">Entra</th><th class="n">Sale</th><th class="n">Saldo</th></tr></thead><tbody>'+M.map(function(m){return '<tr><td>'+m.d+'</td><td>'+esc(m.t)+'</td><td class="n">'+(m.e?nf(m.e):'')+'</td><td class="n">'+(m.sl?nf(m.sl):'')+'</td><td class="n">'+nf(m.saldo)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+   return r}).join('')+'</section>';
+  return h;
+}
+
+/* ===== GERENCIA: S&OP, indicadores, dinero, datos ===== */
+function sem(v,m,s){if(s==='>=')return v>=m?'ok':(v>=m*0.9?'warn':'bad');return v<=m?'ok':(v<=m*1.1?'warn':'bad')}
+function kpi(t,v,meta,e,hacer){var L={ok:'En meta',warn:'Cerca',bad:'Fuera',mid:'Midiendo'};return '<div class="kpi '+e+'"><h3>'+t+'</h3><b>'+v+'</b><small>'+meta+'</small>'+pill(e,L[e])+(hacer&&(e==='bad'||e==='warn')?'<div class="do">'+hacer+'</div>':'')+'</div>'}
+function gHoy(k){
+  var A=alertas(k);
+  return '<section class="card"><h2>Qué decidir hoy</h2>'+A.map(function(a){return '<div class="alert '+a[0]+'"><div><b>'+a[1]+'</b><span>'+a[2]+'</span></div></div>'}).join('')+'</section>'+
+  '<section class="card"><h2>Resumen</h2><p style="margin:0"><span class="ai">IA</span>Hoy salen '+nf(q('hoy',['R20','N20']))+' bidones; mañana hay '+nf(q('man',['R20','N20']))+' pedidos y los camiones van al '+pf(k.cam.total/440)+'. Retorno '+pf(k.ret)+'. Caja proyectada a 7 días: '+sol(k.proy)+'. Prioridad: '+A[0][1].toLowerCase()+'.</p><p class="note">Plantilla en el prototipo; en la versión real lo redacta la IA.</p></section>';
+}
+var ESC={base:['Base',1],alto:['Demanda +20 %',1.2],bajo:['Demanda −20 %',0.8]};
+function gSOP(k){
+  var f=ESC[S.esc][1],d=377*f,pico=d*1.4,cap=CAP_LLENADO,cam=440,dias=22;
+  var h='<section class="card"><h2>Ritmo del S&amp;OP</h2><div class="cad"><div><b>Diario</b>10 min al inicio del turno · '+pf(k.reg)+' de días con registro</div><div><b>Semanal</b>30 min los lunes · ajuste del plan</div><div><b>Mensual</b>Plan único aprobado el día 10</div></div></section>';
+  h+='<section class="card"><h2>Plan de diciembre</h2>'+
+  '<div class="stepS"><em>1</em><div><b>Datos</b><p>Cierre del registro de noviembre: '+pf(S.hist.regMes)+' de días completos (meta 95 %).</p></div>'+pill(S.hist.regMes>=0.95?'ok':'warn',S.hist.regMes>=0.95?'Listo':'Incompleto')+'</div>'+
+  '<div class="stepS"><em>2</em><div><b>Demanda</b><p>Pronóstico: '+nf(d)+' bidones 20 L por día ('+nf(d*dias)+' en el mes). La demanda varía 68 % y el pronóstico falla 55 % en promedio: por eso hay stock de seguridad de '+SS20+' bidones.</p></div>'+pill('mid','Calculado')+'</div>'+
+  '<table class="t"><thead><tr><th>Zona</th><th class="n">Pronóstico/día</th><th class="n">Bidones en clientes</th></tr></thead><tbody>'+['Z1','Z2','Z3','Z4','Z5','Z6','Z7'].map(function(z){var cs=CLI.filter(function(c){return c.z===z}),w={Z1:.21,Z2:.09,Z3:.08,Z4:.08,Z5:.16,Z6:.08,Z7:.30}[z];return '<tr><td>'+z+' · '+cs.map(function(c){return c.n}).join(', ')+'</td><td class="n">'+nf(d*w)+'</td><td class="n">'+nf(sum(cs,function(c){return c.poder}))+'</td></tr>'}).join('')+'</tbody></table>'+
+  '<div class="stepS"><em>3</em><div><b>Oferta</b><p>Llenado manual: '+cap+' por día. Camiones: '+cam+' por vuelta. Vacíos: '+nf(S.inv.VAC.s+S.inv.CLI.s*0.15)+' disponibles por día. Insumos con '+k.comprar.length+' compra(s) pendiente(s).</p></div>'+pill(k.comprar.length?'warn':'ok',k.comprar.length?'Revisar':'OK')+'</div>'+
+  '<div class="stepS"><em>4</em><div><b>Pre-S&amp;OP: brechas y escenarios</b><p>Elige un escenario:</p>'+chips('data-esc',{base:'Base',alto:'+20 %',bajo:'−20 %'},S.esc)+'</div><span></span></div>';
+  var br=[['Día promedio',nf(d),d<=cam?'ok':'bad',d<=cam?'Entra en una vuelta':'Falta '+nf(d-cam)+' de camión'],['Día pico (×1,4)',nf(pico),pico<=cam?'ok':(pico<=cap?'warn':'bad'),pico<=cam?'Entra':'Sobran '+nf(pico-cam)+': segunda vuelta'],['Llenado en día pico',nf(pico)+' de '+cap,pico<=cap?'ok':'bad',pico<=cap?'Alcanza':'Adelantar llenado el día anterior'],['Envases nuevos al mes',nf(d*dias*(1-k.ret)+d*dias*k.merma),'mid','Por bidones que no vuelven y rotos']];
+  h+=br.map(function(b){return '<div class="chk '+(b[2]==='ok'||b[2]==='mid'?'':b[2])+'"><span>'+b[0]+': <b>'+b[1]+'</b></span><span>'+b[3]+'</span></div>'}).join('');
+  h+='<div class="stepS"><em>5</em><div><b>Ejecutiva</b><p>'+(S.aprobado?'Plan único aprobado. Es la meta para ventas, planta y compras.':'Gerencia aprueba un solo plan el día 10.')+'</p></div>'+pill(S.aprobado?'ok':'warn',S.aprobado?'Aprobado':'Pendiente')+'</div>'+
+  (S.aprobado?'':'<button class="btn" id="btnAprobar">Aprobar plan de diciembre ('+ESC[S.esc][0]+')</button>')+'</section>';
+  return h;
+}
+function gInd(k){
+  var cl=CLI.map(function(c){var p=S.ped.filter(function(x){return x.c===c.id});return '<tr><td>'+c.n+'</td><td class="n">'+nf(sum(p,function(x){return x.q}))+'</td><td class="n">'+nf(c.poder)+'</td><td class="n">'+c.ult+'</td></tr>'}).join('');
+  return '<p class="group">Operación</p><div class="kpis">'+
+  kpi('Pedidos a tiempo y completos',pf(k.otif),'Línea base en el piloto','mid')+
+  kpi('Retorno de bidones',pf(k.ret),'Meta: 98 %',sem(k.ret,0.98,'>='),'Seguimiento a clientes con bidones fuera.')+
+  kpi('Merma de bidones',pf(k.merma),'Meta: 0,9 % o menos',sem(k.merma,0.009,'<='),'Revisar manipulación y transporte.')+
+  kpi('Insumos por comprar',String(k.comprar.length),'Bajo el punto de pedido',k.comprar.length?'warn':'ok','Ver Almacén.')+
+  kpi('Carga de camiones mañana',pf(k.cam.total/440),'Meta: 85 % o más',sem(k.cam.total/440,0.85,'>='),'Juntar pedidos por zona.')+
+  kpi('Error del pronóstico','55 %','Dato del informe; baja con el S&OP','mid')+
+  '</div><p class="group">Dinero</p><div class="kpis">'+
+  kpi('Compras sobre ventas',pf(k.cm),'Referencia: 94,5 %',k.cm>0.95?'warn':'ok','Revisar compras que son inventario.')+
+  kpi('Compras en 2 proveedores','87,1 %','Dependencia alta','mid')+
+  kpi('3 mayores clientes','58,1 %','De las ventas de 4 meses','mid')+
+  kpi('Facturas vencidas',String(k.venc),'Por cobrar: '+sol(k.porCobrar),k.venc?'bad':'ok','Cobrar hoy.')+
+  '</div><p class="group">Adopción</p><div class="kpis">'+
+  kpi('Días con registro completo',pf(k.reg),'Meta: 95 %',sem(k.reg,0.95,'>='),'Hablar con quien no registró.')+
+  kpi('Minutos de registro por persona al día','4,2','Meta: 5 o menos (ejemplo)','ok')+'</div>'+
+  '<section class="card"><h2>Por cliente</h2><div class="scroll"><table class="t"><thead><tr><th>Cliente</th><th class="n">Pedido (hoy y mañana)</th><th class="n">Bidones en su poder</th><th class="n">Días sin pedir</th></tr></thead><tbody>'+cl+'</tbody></table></div></section>';
+}
+function gDinero(k){
+  var h='<section class="card"><h2>Caja</h2><div class="money"><div class="tile"><b>'+sol(S.caja)+'</b><span>En banco hoy</span></div><div class="tile"><b>'+sol(k.proy)+'</b><span>En 7 días si se cobra y paga todo</span></div><div class="tile"><b>'+sol(k.porCobrar)+'</b><span>Por cobrar</span></div><div class="tile"><b>'+sol(k.porPagar)+'</b><span>Por pagar</span></div></div></section>';
+  h+='<section class="card"><h2>¿Cuánto ganamos este mes?</h2><div class="money"><div class="tile"><b>'+sol(S.ventasMes)+'</b><span>Ventas</span></div><div class="tile"><b>'+sol(S.comprasMes)+'</b><span>Compras</span></div></div><div class="alert '+(k.margen/S.ventasMes<0.1?'warn':'ok')+'"><div><b>Quedan '+sol(k.margen)+' ('+pf(k.margen/S.ventasMes)+')</b><span>Sin contar planilla. Si las compras casi igualan a las ventas, revisar cuánto queda en stock: el kárdex lo muestra.</span></div></div></section>';
+  h+='<section class="card"><h2>Por cobrar</h2><ul class="list">'+S.cobrar.map(function(f,i){return '<li class="item"><div><b>'+sol(f.m)+'</b><small>'+esc(f.c)+' · '+(f.ok?'cobrada':f.v)+'</small></div>'+(f.ok?pill('ok','Cobrada'):'<button class="btn small ghost" data-cob="'+i+'">Ya pagó</button>')+'</li>'}).join('')+'</ul></section>';
+  h+='<section class="card"><h2>Por pagar</h2><ul class="list">'+S.pagar.map(function(f,i){return '<li class="item"><div><b>'+sol(f.m)+'</b><small>'+esc(f.n)+' · '+(f.ok?'pagada':f.v)+'</small></div>'+(f.ok?pill('ok','Pagada'):'<button class="btn small ghost" data-pag="'+i+'">Pagada</button>')+'</li>'}).join('')+'</ul></section>';
+  h+='<section class="card"><h2>¿Se paga la plataforma?</h2><div class="money"><div class="tile"><b>S/ 6 860</b><span>Inversión inicial</span></div><div class="tile"><b>S/ 3 406</b><span>VAN (15 %, 3 años)</span></div><div class="tile"><b>43,2 %</b><span>TIR</span></div><div class="tile"><b>18,3 meses</b><span>Recuperación</span></div></div>'+
+  '<div class="meter" role="img" aria-label="Beneficio base frente al equilibrio"><i style="width:'+(9406/16751*100)+'%"></i><u style="left:'+(7914/16751*100)+'%"></u></div><p class="note">Equilibrio: S/ 7 914 de beneficio al año, margen de seguridad 15,9 %. Los ahorros son supuestos: el piloto los mide aquí.</p></section>';
+  return h;
+}
+function gDatos(){
+  var h='<section class="card"><h2>Todo cae en una base de datos</h2><div class="flow"><span>WhatsApp / correo</span><i>→</i><span>Pedido</span><i>→</i><span>Plan de planta</span><i>→</i><span>Despacho</span><i>→</i><span>Retorno</span><i>→</i><span>Factura y cobro</span></div><p class="note">Cada registro guarda fecha, canal, cliente, zona, producto y quién lo hizo. Así se mide por cliente, por persona y por mes.</p></section>';
+  h+='<section class="card"><h2>Pedidos ('+S.ped.length+')</h2><div class="scroll"><table class="t"><thead><tr><th>N.º</th><th>Día</th><th>Canal</th><th>Cliente</th><th>Producto</th><th class="n">Cant.</th><th>Estado</th></tr></thead><tbody>'+S.ped.slice(-10).reverse().map(function(p){return '<tr><td>'+p.n+'</td><td>'+DIA[p.d]+'</td><td>'+p.canal+'</td><td>'+esc(cli(p.c).n)+'</td><td>'+FMT[p.f].n+'</td><td class="n">'+nf(p.q)+'</td><td>'+p.est+'</td></tr>'}).join('')+'</tbody></table></div></section>';
+  h+='<section class="card"><h2>Kárdex ('+S.mov.length+' movimientos)</h2><div class="scroll"><table class="t"><thead><tr><th>Ítem</th><th>Movimiento</th><th class="n">Entra</th><th class="n">Sale</th><th class="n">Saldo</th><th>Quién</th></tr></thead><tbody>'+S.mov.slice(-10).reverse().map(function(m){return '<tr><td>'+S.inv[m.it].n+'</td><td>'+esc(m.t)+'</td><td class="n">'+(m.e?nf(m.e):'')+'</td><td class="n">'+(m.sl?nf(m.sl):'')+'</td><td class="n">'+nf(m.saldo)+'</td><td>'+m.q+'</td></tr>'}).join('')+'</tbody></table></div></section>';
+  h+='<section class="card"><h2>Cómo calcula el sistema</h2>'+
+  '<div class="formula"><b>Plan de llenado</b><code>pedidos de mañana + stock de seguridad − llenos que quedan</code></div>'+
+  '<div class="formula"><b>Stock de seguridad</b><code>SS = 1,65 × σ diaria × √plazo</code><span>95 % de nivel de servicio (semana 7).</span></div>'+
+  '<div class="formula"><b>Punto de pedido</b><code>ROP = consumo diario × plazo + SS</code></div>'+
+  '<div class="formula"><b>Cantidad a pedir</b><code>EOQ = √(2 × demanda anual × S/ 50 ÷ (25 % × costo))</code><span>Con tope de 30 días de consumo por espacio en almacén.</span></div>'+
+  '<div class="formula"><b>Carga de camiones</b><code>pedidos ordenados por zona, primer camión con espacio</code><span>Botella 10 L = medio bidón.</span></div>'+
+  '<p class="note">Consumos, plazos, costos y capacidades son supuestos de ejemplo hasta medirlos en el piloto.</p></section>';
+  return h;
+}
+function vGerencia(){
+  var k=K(),t=S.gtab,T=[['hoy','Hoy'],['sop','S&amp;OP'],['ind','Indicad.'],['din','Dinero'],['dat','Datos']];
+  return '<div class="subtabs five" role="tablist">'+T.map(function(x){return '<button role="tab" data-g="'+x[0]+'" aria-selected="'+(t===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'+
+  ({hoy:gHoy,sop:gSOP,ind:gInd,din:gDinero,dat:gDatos}[t])(k);
+}
+
+/* ===== Render y eventos ===== */
+var V={ventas:vVentas,planta:vPlanta,almacen:vAlmacen,gerencia:vGerencia};
+function render(){document.querySelectorAll('.roles button').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-role')===S.role))});el('view').innerHTML='<div class="app">'+V[S.role]()+'</div>';bind()}
+function nv(id){var v=parseInt(el(id).value,10);return isNaN(v)?0:v}
+function sync(){if(el('fq'))S.fv.q=nv('fq');if(el('msg'))S.fv.msg=el('msg').value;if(el('k1'))S.cv={l20:nv('k1'),l10:nv('k2'),ret:nv('k3'),baj:nv('k4')}}
+function on(sel,fn){document.querySelectorAll(sel).forEach(function(b){b.onclick=function(){fn(b)}})}
+function bind(){
+  on('[data-st]',function(b){var i=el(b.getAttribute('data-st'));i.value=Math.max(0,(parseInt(i.value,10)||0)+parseInt(b.getAttribute('data-d'),10));sync()});
+  document.querySelectorAll('.num input,#msg').forEach(function(i){i.oninput=sync});
+  on('[data-canal]',function(b){sync();S.fv.canal=b.getAttribute('data-canal');render()});
+  on('[data-cli]',function(b){sync();S.fv.c=b.getAttribute('data-cli');render()});
+  on('[data-fmt]',function(b){sync();S.fv.f=b.getAttribute('data-fmt');render()});
+  on('[data-dia]',function(b){sync();S.fv.d=b.getAttribute('data-dia');render()});
+  on('#ejW',function(){S.fv.msg=EJ.WhatsApp;S.fv.canal='WhatsApp';render()});
+  on('#ejC',function(){S.fv.msg=EJ.Correo;S.fv.canal='Correo';render()});
+  on('#btnLeer',function(){sync();if(!S.fv.msg.trim()){toast('Pega un mensaje primero.');return}var r=leer(S.fv.msg),f=S.fv,falta=[];
+    if(r.c)f.c=r.c;else falta.push('cliente');if(r.f)f.f=r.f;else falta.push('producto');if(r.q)f.q=r.q;else falta.push('cantidad');if(r.d)f.d=r.d;else falta.push('día');
+    render();toast(falta.length?'No encontré: '+falta.join(', ')+'. Elígelo abajo.':'Listo. Revisa y guarda.')});
+  on('#btnPed',function(){sync();var f=S.fv;if(!f.c){toast('Elige el cliente.');return}if(!f.q){toast('Pon la cantidad.');return}
+    var antes=plan(),n='P-0'+(S.seq++);S.ped.push(P(n,f.c,f.f,f.q,f.d,f.canal,f.d==='hoy'?'En reparto':'Programado'));cli(f.c).ult=0;
+    if(f.d==='hoy'){var it=f.f==='B10'?'LL10':'LL20';if(S.inv[it].s<q('hoy',f.f==='B10'?['B10']:['R20','N20']))toast('Guardado '+n+'. Ojo: no hay suficientes llenos para hoy.');else toast('Guardado '+n+'. Sale hoy del stock lleno.')}
+    else{var d=plan();toast('Guardado '+n+'. Planta: 20 L '+nf(antes.l20)+' → '+nf(d.l20)+', 10 L '+nf(antes.l10)+' → '+nf(d.l10)+'.')}
+    S.fv={c:null,f:'R20',q:50,d:'man',canal:f.canal,msg:''};render()});
+  on('#btnCierre',function(){sync();var pl=plan(),v=S.cv||{l20:pl.l20,l10:pl.l10,ret:q('hoy',['R20']),baj:0},I=S.inv,W='Planta';
+    var d20=q('hoy',['R20','N20']),d10=q('hoy',['B10']),disp=I.VAC.s+v.ret-v.baj,nue=Math.max(0,v.l20-disp);
+    mov('LL20','Llenado del día',v.l20,0,W);mov('LL20','Despacho a clientes',0,d20,W);mov('LL10','Llenado del día',v.l10,0,W);mov('LL10','Despacho a clientes',0,d10,W);
+    mov('CLI','Bidones entregados',d20,0,W);mov('CLI','Vacíos devueltos',0,v.ret,W);
+    mov('VAC','Vacíos devueltos',v.ret,0,W);if(v.baj)mov('VAC','Rotos o perdidos',0,v.baj,W);mov('VAC','Usados en llenado',0,Math.min(v.l20,disp),W);
+    if(nue)mov('NUE','Faltaron vacíos: uso de nuevos',0,nue,W);mov('BOT','Usadas en llenado',0,v.l10,W);mov('TAP','Usadas en llenado',0,v.l20+v.l10,W);mov('PRE','Usados en llenado',0,v.l20+v.l10,W);
+    mov('CLO','Usado en llenado',0,Math.round((v.l20+v.l10)*CLORO*10)/10,W);
+    var tot=0;ped('hoy').forEach(function(p){p.est='Entregado';tot+=p.q*precio(p)});S.ventasMes+=tot/1.18;
+    var por={};ped('hoy').forEach(function(p){por[p.c]=(por[p.c]||0)+p.q*precio(p)});Object.keys(por).forEach(function(c){S.cobrar.push({n:'F001-0'+(240+S.cobrar.length),c:cli(c).n,m:por[c],v:'vence hoy',venc:false,ok:false})});
+    S.cierre={l20:v.l20,l10:v.l10,ret:v.ret,baj:v.baj,desp:d20,nue:nue};render();toast('Cierre guardado: kárdex, retorno y facturas por cobrar actualizados.')});
+  on('[data-oc]',function(b){var x=b.getAttribute('data-oc'),I=S.inv[x];S.oc.push({it:x,q:eoq(I),prov:I.prov});render();toast('Pedido de '+nf(eoq(I))+' '+I.u+' enviado a '+I.prov+'.')});
+  on('[data-lleg]',function(b){var o=S.oc.splice(parseInt(b.getAttribute('data-lleg'),10),1)[0],I=S.inv[o.it],m=o.q*I.c*1.18;mov(o.it,'Compra a '+o.prov,o.q,0,'Almacén');S.comprasMes+=m/1.18;S.pagar.push({n:o.prov+' '+I.n.toLowerCase(),m:m,v:'vence en 15 días',ok:false});render();toast('Entró al kárdex y quedó por pagar '+sol(m)+'.')});
+  on('[data-open]',function(b){var x=b.getAttribute('data-open');S.open=S.open===x?null:x;render()});
+  on('[data-g]',function(b){S.gtab=b.getAttribute('data-g');render()});
+  on('[data-esc]',function(b){S.esc=b.getAttribute('data-esc');render()});
+  on('#btnAprobar',function(){S.aprobado=true;render();toast('Plan de diciembre aprobado.')});
+  on('[data-cob]',function(b){var f=S.cobrar[parseInt(b.getAttribute('data-cob'),10)];f.ok=true;S.caja+=f.m;render();toast('Cobrado. Caja: '+sol(S.caja)+'.')});
+  on('[data-pag]',function(b){var f=S.pagar[parseInt(b.getAttribute('data-pag'),10)];f.ok=true;S.caja-=f.m;render();toast('Pagado. Caja: '+sol(S.caja)+'.')});
+}
+on('.roles button',function(b){S.role=b.getAttribute('data-role');render();window.scrollTo(0,0)});
+render();
+})();
+</script>
+</body>
+</html>
